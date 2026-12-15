@@ -1,0 +1,14 @@
+/ROM/
+/Edicoes/
+*.bin
+*.gen
+*.smd
+*.zip
+*.7z
+*.srm
+*.sav
+*.state*
+__pycache__/
+*.pyc
+/build/
+/dist/
