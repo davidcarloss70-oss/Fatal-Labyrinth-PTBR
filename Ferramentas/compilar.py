@@ -28,15 +28,24 @@ def fonte(out):
         out[a:a+8]=glyph
 
 
+def pause(out, label='PAUSA '):
+    # A pausa usa índices do mapa de blocos com o bit de prioridade.
+    for i,b in enumerate(label.ljust(6).translate(str.maketrans(SLOTS)).encode('ascii')):
+        struct.pack_into('>H',out,0xb63c+2*i,0x802d+b)
+
+
 def build(d, texts):
     if hashlib.sha256(d).hexdigest()!='671782a5b25d7abac07e084a7efe0d02a1248f5fb894713a34b3f8b05d637695':
         raise ValueError('Use a ROM original CRC32 5F0BD984')
     out=bytearray(d+b'\xff'*len(d))
     fonte(out)
+    pause(out)
     for key,(size,text) in texts.items():
         a=int(key,16)
         raw=text.translate(str.maketrans(SLOTS)).encode('ascii').replace(b'|',b'\0').replace(b'/',b'\xff')
         old=d[a:a+size]
+        if key in ("d492","d1d1","d525") and len(raw)>=size:
+            raise ValueError("Reserve o terminador em "+key)
         if len(raw)>size or old.strip(b'\0').count(0)!=raw.count(0):
             raise ValueError(key)
         if a<0x6000 and (raw.count(255)!=old.count(255) or max(map(len,raw.split(b'\xff')))>20):

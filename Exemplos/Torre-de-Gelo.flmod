@@ -1,0 +1,20 @@
+{
+  "formato": "FatalLabyrinthMod/1",
+  "mudancas": {
+    "page0": "A TORRE DE GELO\n\nENCONTRE O CÁLICE!",
+    "life": 125,
+    "strength": 15,
+    "weapon": 2,
+    "d1d1.1": "GELO",
+    "item1": 8,
+    "fbd3.0": "VIAJANTE",
+    "level1": 3,
+    "target0": 2,
+    "floor0": 1,
+    "bonus0": 12,
+    "heal0": 1,
+    "hp1": 1,
+    "xp1": 4,
+    "dbe9.6": "ASA"
+  }
+}

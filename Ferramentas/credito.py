@@ -12,7 +12,7 @@ FONT = dict(zip("TRADUCO P-BGHi tubdavcrlos70".replace(" ", ""),
      "1f010204080808","0e11131519110e"], strict=True))
 
 
-def aplicar(rom, base):
+def aplicar(rom, base, prologo=None):
     start = int.from_bytes(rom[4:8], 'big')
     hook = start + 0x84
     if rom[hook:hook+8] != bytes.fromhex('4cd6 7fff 46fc 2700'):
@@ -51,6 +51,8 @@ def aplicar(rom, base):
     for address, count in [(0x40200000,len(FONT)*16),(0x42800003,192),(0xc0000000,4)]:
         ctrl(address)
         emit(f'303c {count-1:04x} 36bc 0000 51c8 fffa')
+    if prologo:
+        prologo(emit, ctrl, data)
     ctrl(0x8c819001)
     emit(f'4cd6 7fff 46fc 2700 4ef9 {start+0x8a:08x}')
     if rom[base:base+len(code)] != b'\xff'*len(code):
