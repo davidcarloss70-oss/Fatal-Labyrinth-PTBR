@@ -229,7 +229,7 @@
   ],
   "ecd8": [
     10,
-    " PROGRAMA "
+    "  CODIGO  "
   ],
   "ecfa": [
     8,
@@ -254,5 +254,13 @@
   "ed9a": [
     13,
     "ATE A PROXIMA"
+  ],
+  "eda8": [
+    11,
+    "   GRANDE  "
+  ],
+  "edb4": [
+    9,
+    " AVENTURA"
   ]
 }
