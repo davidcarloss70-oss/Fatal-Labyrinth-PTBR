@@ -1,0 +1,70 @@
+{
+  "formato": "FatalLabyrinthMod/1",
+  "mudancas": {
+    "page0": "O SINO DA TORRE\n\nUSE START NA MASMORRA\nPARA LER SEU DIÁRIO.",
+    "life": 125,
+    "strength": 15,
+    "weapon": 2,
+    "d1d1.1": "GELO",
+    "item1": 8,
+    "fbd3.0": "VIAJANTE",
+    "hp1": 1,
+    "xp1": 4,
+    "dbe9.6": "ASA",
+    "pageEnd": "O SINO ECOA DE NOVO.\nA VILA ESTÁ A SALVO.\n\nFIM",
+    "quest0": {
+      "kind": 1,
+      "title": "O GUARDIÃO DO GELO",
+      "story": "A VILA PERDEU SUA VOZ.\nASA GUARDA O BADALO DO SINO.\nDERROTE A CRIATURA.",
+      "target": 2,
+      "qty": 1,
+      "floor": 1,
+      "level": 1,
+      "gear": 0,
+      "xp": 12,
+      "heal": 1,
+      "power": 2
+    },
+    "quest1": {
+      "kind": 3,
+      "title": "O PRIMEIRO TOQUE",
+      "story": "O SINO VOLTOU A TOCAR.\nMOSTRE QUE ESTÁ PRONTO\nPARA DESCER.",
+      "target": 0,
+      "qty": 1,
+      "floor": 1,
+      "level": 2,
+      "gear": 0,
+      "xp": 0,
+      "heal": 0,
+      "power": 1
+    },
+    "quest2": {
+      "kind": 4,
+      "title": "A LÂMINA",
+      "story": "EQUIPE GELO ANTES DE SEGUIR.",
+      "target": 0,
+      "qty": 1,
+      "floor": 1,
+      "level": 1,
+      "gear": 2,
+      "xp": 3,
+      "heal": 0,
+      "power": 0
+    },
+    "quest3": {
+      "kind": 2,
+      "title": "O ECO",
+      "story": "SIGA O ECO ATÉ O SEGUNDO ANDAR.",
+      "target": 0,
+      "qty": 1,
+      "floor": 2,
+      "level": 1,
+      "gear": 0,
+      "xp": 0,
+      "heal": 1,
+      "power": 0
+    },
+    "fixed": 1,
+    "map0": "0900b0"
+  }
+}

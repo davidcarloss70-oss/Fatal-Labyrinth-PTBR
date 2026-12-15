@@ -33,7 +33,7 @@ class TestMod(unittest.TestCase):
         self.assertEqual(out[0xd4af:0xd4b5],b"\0RUBRO")
         self.assertEqual(out[0xd491],0)
         self.assertEqual(out[0xd55f],0)
-        self.assertEqual(len(self.m.entries),412)
+        self.assertEqual(len(self.m.entries),452)
 
     def test_projeto(self):
         self.m.load(root/"Exemplos/Torre-de-Gelo.flmod")
@@ -75,6 +75,49 @@ class TestMod(unittest.TestCase):
         self.assertEqual(mods.word(out,0xfc6e),0x6ec)
         self.assertEqual(mods.word(out,0xb63e),0x802d+ord("A"))
 
+
+    def test_diario(self):
+        import missoes
+        m = self.m
+        m.load(root/"Exemplos/O-Sino-da-Torre.flmod")
+        qs = missoes.active(m.get)
+        self.assertEqual(len(qs),4)
+        self.assertEqual(m.get("map0"),"0900b0")
+        out,ips = m.export()
+        self.assertEqual(out,apply_ips(m.rom,ips))
+        self.assertEqual(out[0x3da4:0x3daa],bytes.fromhex("4eb9 0002a000"))
+        self.assertEqual(out[0x27420:0x2743f],bytes(range(1,32)))
+        self.assertEqual(out[0x26012],m.rawmaps[18]^128)
+        self.assertEqual(out[0x26016],m.rawmaps[22]^128)
+        self.assertIn("ASA",missoes.page(m.get,qs,0)[8])
+        self.assertFalse(any(len(x)>32 for x in missoes.page(m.get,qs,0,done=True)))
+        for v in [{"kind":1},{"gear":47},{"kind":4,"title":"TESTE"},
+                  {"qty":0},{"floor":32},{"level":18},{"xp":1001},{"story":"A\n"*4}]:
+            with self.assertRaises(ValueError):
+                m.update({"quest0":dict(missoes.DEFAULT,**v)})
+
+    def test_oito_etapas(self):
+        import missoes
+        m = self.m
+        q = dict(missoes.DEFAULT,kind=1,title="X"*32,story="\n".join(["Ç"*32]*4),
+                 floor=31,level=17,gear=46,qty=9,target=37,xp=1000,heal=1,power=9)
+        m.update({f"quest{i}":q.copy() for i in range(8)})
+        m.update({f"page{i}":"\n".join(["Á"*28]*8) for i in range(4)})
+        m.update({"map0":"0900b0","fixed":1})
+        out,ips = m.export()
+        self.assertEqual(out,apply_ips(m.rom,ips))
+        self.assertEqual(len(out),262144)
+        self.assertEqual(mods.word(out,398),mods.c.checksum(out))
+
+    def test_corredores(self):
+        import mapas
+        m = self.m
+        for i in range(30):
+            mapas.validate(m.rawmaps,i,mapas.rooms(m.rom,i),"")
+        for delta in ("000","fff","041","035","fff000","x"):
+            with self.assertRaises(ValueError):
+                m.update({"map0":delta})
+        self.assertEqual(m.build(),m.base)
     def test_interface(self):
         import editor
         from unittest.mock import patch
@@ -83,7 +126,7 @@ class TestMod(unittest.TestCase):
         self.addCleanup(root.destroy)
         with patch.object(editor.messagebox,"showwarning",side_effect=AssertionError):
             app = editor.Editor(root,self.m)
-            for group in range(9):
+            for group in range(len(mods.GROUPS)):
                 app.switch(group)
                 root.update()
                 for i in app.ids:

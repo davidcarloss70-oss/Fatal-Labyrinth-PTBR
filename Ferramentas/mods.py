@@ -4,13 +4,15 @@ import struct
 import sys
 from pathlib import Path
 import compilar as c
+import missoes
+import mapas
 
 CATALOG = Path(sys._MEIPASS)/"Textos/pt-BR.json" if getattr(sys,"frozen",False) else c.catalog
 BASE = json.loads(CATALOG.read_text(encoding="utf8"))
 CHARS = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789 !?,.-:" + "".join(c.SLOTS)
 LEVELS = [k for k in BASE if 0xfbd3 <= int(k,16) <= 0xfc5c]
 GROUPS = ["Prólogo", "Vila e final", "Itens", "Monstros", "Herói e níveis",
-          "Eventos", "Menus e créditos", "Fonte 8 × 8", "Paleta"]
+          "Eventos", "Menus e créditos", "Fonte 8 × 8", "Paleta", "Missões", "Mapas"]
 LABELS = {"d187":"Categoria", "d492":"Ação", "d4b0":"Cor", "d506":"Tipo",
           "d513":"Tipo", "d525":"Objeto", "db83":"Inventário", "dbe9":"Pontos"}
 FORMAT = "FatalLabyrinthMod/1"
@@ -75,6 +77,7 @@ def rewards(out,get,rom):
         if floor:
             body = bytearray.fromhex(f"0c38 {floor:04x} 9413 66{len(body):02x}")+body
         code.extend(bytes.fromhex(f"0c69 {target-1:04x} 0030 66{len(body):02x}")+body)
+    code.extend(missoes.kills(get))
     if len(code)==4 and not any(get(f"xp{i}")!=word(rom,0xa170+i*2) for i in range(37)):
         return
     # Impede que o total ultrapasse a sentinela $7fff da tabela de níveis.
@@ -101,6 +104,8 @@ class Mod:
             key = f"page{i}"
             self.defaults[key] = ""
             entry(0, f"Cena {i+1}", key)
+        self.defaults["pageEnd"] = ""
+        entry(0,"Epílogo do diário","pageEnd")
         for i in range(3):
             entry(5,f"Recompensa {i+1}",
                   number(f"target{i}","Monstro • 0 desliga a regra",0,0,37),
@@ -150,6 +155,18 @@ class Mod:
             self.defaults[key] = word(rom,0xfc68+2*i)
             entry(8,f"Banco {i//16+1}   •   Cor {i%16:02}",key)
 
+        for i in range(missoes.COUNT):
+            key = f"quest{i}"
+            self.defaults[key] = missoes.DEFAULT.copy()
+            entry(9,f"Etapa {i+1}",key)
+
+        self.rawmaps = mapas.unpack(rom,0x10918)
+        entry(10,"Ordem dos mapas",number("fixed","Ordem fixa • 1 sim, 0 sorteio",0,0,1))
+        for i in range(30):
+            key = f"map{i}"
+            self.defaults[key] = ""
+            entry(10,f"Mapa {i+1:02}",key)
+
     def get(self,key):
         return self.values.get(key,self.defaults[key])
 
@@ -175,7 +192,12 @@ class Mod:
         for key,v in self.values.items():
             if key not in self.defaults or type(v)!=type(self.defaults[key]):
                 raise ValueError("Campo de projeto inválido.")
-            if key in self.ranges:
+            if key.startswith("map"):
+                n = int(key[3:])
+                mapas.validate(self.rawmaps,n,mapas.rooms(self.rom,n),v)
+            elif key.startswith("quest"):
+                missoes.validate(v,CHARS)
+            elif key in self.ranges:
                 name,low,high = self.ranges[key]
                 if not low<=v<=high:
                     raise ValueError(f"{name} deve ficar entre {low} e {high}.")
@@ -272,7 +294,9 @@ class Mod:
             start = int.from_bytes(self.rom[4:8],"big")+0x84
             out[start:start+6] = self.rom[start:start+6]
             c.credito.aplicar(out,0x20000,lambda *args:intro(*args,out,pages))
+        mapas.install(out,self.get,self.rawmaps)
         rewards(out,self.get,self.rom)
+        missoes.install(out,self.get)
         struct.pack_into(">H",out,398,c.checksum(out))
         return bytes(out)
 

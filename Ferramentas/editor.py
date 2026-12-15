@@ -4,6 +4,8 @@ import tkinter as tk
 from tkinter import ttk, messagebox, filedialog
 from pathlib import Path
 import mods
+import missoes
+import mapas
 
 HOME = Path(sys.executable).parent if getattr(sys,"frozen",False) else mods.c.root
 FOLDER = HOME/"Edicoes"
@@ -12,7 +14,7 @@ GOLD = "#ffcc78"
 BG = "#f2f4f3"
 INK = "#172e39"
 HELP = [
-    "Até 4 cenas antes do título. Cada cena preenchida dura 300 quadros. Use até 8 linhas.",
+    "Cenas 1 a 4 aparecem antes do título. O epílogo aparece ao reabrir o diário após a última missão. Até 8 linhas.",
     "Cada página usa 4 linhas. Preserve as linhas em branco. A quebra final é automática.",
     "O número à esquerda identifica o item. Equipamentos permitem ajustar o poder base.",
     "Os valores se aplicam ao tipo de monstro em toda a aventura.",
@@ -20,7 +22,9 @@ HELP = [
     "Altere a mensagem de cada evento. O gatilho, o efeito e os valores dinâmicos continuam os do jogo.",
     "Preserve espaços de alinhamento e abreviações. O jogo completa os títulos com espaços.",
     "Clique ou arraste para desenhar. Clique com o botão direito para apagar. A letra muda no jogo inteiro.",
-    "Paleta da tela de títulos de nível. Cada canal do Mega Drive aceita valores de 0 a 7."
+    "Paleta da tela de títulos de nível. Cada canal do Mega Drive aceita valores de 0 a 7.",
+    "Título de até 32 letras. Escolha o objetivo para ativar a etapa. O jogador abre o diário com Start.",
+    "Esquerdo abre caminho. Direito apaga. Salas e bordas são fixas. Em ordem fixa, o mapa 01 corresponde ao andar 01."
 ]
 
 
@@ -64,7 +68,7 @@ class Editor:
         label(nav,"AVENTURA",fg="#a4caca",bg="#243f49",weight="bold",pady=14).pack()
         self.nav = []
         for i,name in enumerate(mods.GROUPS):
-            b = tk.Button(nav,text=f"{i+1:02}    {name}",anchor="w",relief="flat",bd=0,padx=12,pady=10,
+            b = tk.Button(nav,text=f"{i+1:02}    {name}",anchor="w",relief="flat",bd=0,padx=12,pady=8,
                           font=("Segoe UI",10),activebackground=BLUE,activeforeground="white",
                           command=lambda j=i:self.switch(j))
             b.pack(fill="x")
@@ -115,7 +119,9 @@ class Editor:
     def caption(self,i):
         g,title,keys = self.m.entries[i]
         s = self.m.get(keys[0])
-        if g!=7 and "." in keys[0]:
+        if g==9:
+            title += "   "+(s["title"] if s["kind"] else "Desligada")
+        elif g!=7 and "." in keys[0]:
             title += "   "+s.strip().replace("\n"," ")
         elif g==0 and s:
             title += "   "+s.split("\n")[0]
@@ -183,7 +189,11 @@ class Editor:
         self.text = self.canvas = None
         key = self.keys[0]
         v = self.m.get(key)
-        if g==7:
+        if key.startswith("map"):
+            self.maze(key,v)
+        elif g==9:
+            self.mission(v)
+        elif g==7:
             self.rows = bytearray.fromhex(v)
             self.canvas = tk.Canvas(self.body,width=256,height=256,highlightthickness=0)
             self.canvas.pack(pady=8)
@@ -235,6 +245,112 @@ class Editor:
         self.loading = False
         self.preview()
 
+
+
+    def maze(self,key,value):
+        n = int(key[3:])
+        self.locked = mapas.rooms(self.m.rom,n)
+        self.basepaths = mapas.paths(self.m.rawmaps,n)
+        self.delta = mapas.check(self.locked,value)
+        self.cell = max(9,min(14,(self.root.winfo_height()-310)//32))
+        size = 32*self.cell
+        self.canvas = tk.Canvas(self.body,width=size,height=size,bg=INK,highlightthickness=0)
+        self.canvas.pack()
+        for j in range(1024):
+            self.square(j)
+        for ev in ("<Button-1>","<B1-Motion>","<Button-3>","<B3-Motion>"):
+            self.canvas.bind(ev,lambda e,erase="3" in ev:self.draw_map(e,erase))
+        label(self.body,"Verde • sala     Branco • corredor     Dourado • alteração",size=9).pack()
+
+    def square(self,j):
+        n = self.cell
+        x,y = j%32*n,j//32*n
+        bg = "#348982" if j in self.locked else "#edece1" if j in self.basepaths else INK
+        if j in self.delta:
+            bg = "#804735" if j in self.basepaths else GOLD
+        self.canvas.delete(f"cell{j}")
+        self.canvas.create_rectangle(x,y,x+n,y+n,fill=bg,outline="#294752",tags=f"cell{j}")
+
+    def draw_map(self,event,erase):
+        x,y = event.x//self.cell,event.y//self.cell
+        j = 32*y+x
+        if not (0<x<31 and 0<y<31) or j in self.locked:
+            return
+        if (j in self.basepaths)==erase:
+            self.delta.add(j)
+        else:
+            self.delta.discard(j)
+        self.square(j)
+        self.preview()
+
+    def mission(self,q):
+        self.qvars = {}
+        self.qboxes = {}
+        self.qt = tk.StringVar(value=q["title"])
+        title = ttk.Entry(self.body,textvariable=self.qt,font=("Segoe UI",12,"bold"))
+        title.pack(fill="x",pady=(0,4))
+        label(self.body,"História no diário   •   até 4 linhas de 32 caracteres").pack(anchor="w")
+        self.story = tk.Text(self.body,height=4,width=32,wrap="none",font=("Consolas",11),
+                             bg="#132e38",fg="#fff4d8",insertbackground="white",padx=8,pady=4,bd=0)
+        self.story.pack(fill="x",pady=(2,4))
+        self.story.insert("1.0",q["story"])
+        self.story.bind("<KeyRelease>",self.preview)
+        self.story.bind("<<Paste>>",lambda e:self.root.after_idle(self.preview))
+        self.qt.trace_add("write",self.preview)
+        grid = tk.Frame(self.body,bg=BG)
+        grid.pack(fill="x")
+        grid.columnconfigure((0,1),weight=1,uniform="mission")
+        names = dict(kind="Objetivo",target="Monstro",qty="Quantidade",floor="Andar mínimo",
+                     level="Nível mínimo",gear="Equipamento",xp="Experiência",power="Força",heal="Cura total")
+        choices = dict(kind=missoes.KINDS,heal=("Não","Sim"),
+                       target=["Qualquer"]+[f"{i:02}   {self.m.get(f'dbe9.{i+4}')}" for i in range(1,38)],
+                       gear=["Sem exigência"]+[f"{i:02}   {self.m.get(f'd1d1.{i-1}')}" for i in range(1,47)])
+        for j,k in enumerate(("kind","target","qty","gear","floor","level","xp","power","heal")):
+            row,col = divmod(j,2)
+            cell = tk.Frame(grid,bg=BG)
+            cell.grid(row=row,column=col,sticky="ew",padx=(0,10),pady=2)
+            label(cell,names[k],size=9).pack(anchor="w")
+            if k in choices:
+                box = ttk.Combobox(cell,values=choices[k],state="readonly",width=14)
+                box.current(q[k])
+                box.bind("<<ComboboxSelected>>",self.preview)
+            else:
+                lo,hi = missoes.LIMITS[k]
+                var = tk.StringVar(value=str(q[k]))
+                self.qvars[k] = var
+                var.trace_add("write",self.preview)
+                box = ttk.Spinbox(cell,from_=lo,to=hi,textvariable=var,width=8)
+            box.pack(fill="x")
+            self.qboxes[k] = box
+        tk.Button(grid,text="Ver diário",bg=BLUE,fg="white",relief="flat",pady=5,
+                  command=self.journal).grid(row=4,column=1,sticky="sew",padx=(0,10),pady=2)
+
+    def read_mission(self):
+        q = dict(title=self.qt.get().upper(),story=self.story.get("1.0","end-1c").upper())
+        for key,box in self.qboxes.items():
+            try:
+                q[key] = int(self.qvars[key].get()) if key in self.qvars else box.current()
+            except ValueError:
+                raise ValueError("Preencha os campos numéricos.")
+        return q
+
+    def journal(self):
+        if not self.apply():
+            return
+        quests = missoes.active(self.m.get)
+        q = self.m.get(self.keys[0])
+        if not q["kind"]:
+            messagebox.showinfo("Prévia","Escolha o objetivo da etapa para ativá-la.")
+            return
+        index = sum(self.m.get(f"quest{n}")["kind"]!=0 for n in range(int(self.keys[0][5:])))
+        win = tk.Toplevel(self.root)
+        win.title("Diário do jogador")
+        win.configure(bg=INK)
+        for done in (False,True):
+            texts = missoes.page(self.m.get,quests,index,done=done)
+            tk.Label(win,text="\n".join(row.center(32) for row in texts),fg=GOLD if done else "white",
+                     bg=INK,font=("Consolas",11),padx=16,pady=16).pack(side="left")
+
     def paint(self,e,erase):
         x,y = e.x//32,e.y//32
         if 0<=x<8 and 0<=y<8:
@@ -246,6 +362,10 @@ class Editor:
 
     def read(self):
         k = self.keys[0]
+        if k.startswith("map"):
+            return {k:"".join(f"{j:03x}" for j in sorted(self.delta))}
+        if self.group==9:
+            return {k:self.read_mission()}
         if self.group==7:
             return {k:self.rows.hex()}
         if self.group==8:
@@ -267,7 +387,15 @@ class Editor:
             k = self.keys[0]
             self.pending = any(v!=self.m.get(key) for key,v in changes.items())
             info = "Alterações pendentes" if self.pending else ""
-            if k.startswith("target"):
+            if k.startswith("map"):
+                info = f"{len(self.delta)} casas alteradas   •   Caminhos conectados"
+            elif self.group==9:
+                kind = changes[k]["kind"]
+                self.qboxes["target"].config(state="readonly" if kind==1 else "disabled")
+                self.qboxes["qty"].config(state="normal" if kind==1 else "disabled")
+                info = ("Conta ao vencer. Resgate com Start." if kind==1 else
+                        "Condições verificadas com Start." if kind else "Etapas desligadas são ignoradas.")
+            elif k.startswith("target"):
                 n = changes[k]
                 self.weapon.config(text=self.m.get(f"dbe9.{n+4}") if 1<=n<=37 else "Regra desligada")
             elif k=="life":
@@ -468,7 +596,7 @@ def main():
         original = Path(name)
     app = Editor(root,model)
     if "--verificar" in sys.argv:
-        for i in range(9):
+        for i in range(len(mods.GROUPS)):
             app.switch(i)
             root.update()
             assert app.group==i

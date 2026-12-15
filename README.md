@@ -7,11 +7,11 @@ Prévia da tradução de [davidcarloss70-oss](https://github.com/davidcarloss70-
 ![Crédito](Testes/fc.png) ![Título](Testes/titulo.png)
 ![Masmorra](Testes/lab.png) ![Inventário](Testes/poder.png)
 
-## Editor de mods para Windows • versão 0.1
+## Editor de mods para Windows • versão 0.2
 
-[Baixar FatalLabyrinthEditor.exe](https://github.com/davidcarloss70-oss/Fatal-Labyrinth-PTBR/raw/refs/heads/main/FatalLabyrinthEditor.exe) · [Projeto de exemplo](Exemplos/Torre-de-Gelo.flmod)
+[Baixar FatalLabyrinthEditor.exe](https://github.com/davidcarloss70-oss/Fatal-Labyrinth-PTBR/raw/refs/heads/main/FatalLabyrinthEditor.exe) · [Exemplo com missões](Exemplos/O-Sino-da-Torre.flmod) · [Torre de Gelo](Exemplos/Torre-de-Gelo.flmod)
 
-Abra o executável na pasta do projeto. Se precisar, selecione sua ROM limpa de 128 KiB (USA, Europe, CRC32 `5F0BD984`). A tradução já acompanha o editor. Para experimentar, use **Abrir** e escolha `Exemplos/Torre-de-Gelo.flmod`. Escolha **Salvar como** para manter o exemplo intacto.
+Abra o executável na pasta do projeto. Se precisar, selecione sua ROM limpa de 128 KiB (USA, Europe, CRC32 `5F0BD984`). A tradução já acompanha o editor. Para experimentar, use **Abrir** e escolha `Exemplos/O-Sino-da-Torre.flmod`. Escolha **Salvar como** para manter o exemplo intacto.
 
 ![Editor com uma regra de recompensa](Testes/editor.png)
 
@@ -31,7 +31,39 @@ Abra o executável na pasta do projeto. Se precisar, selecione sua ROM limpa de 
 - **Menus e créditos** inclui comandos, cores de objetos, pausa e textos finais.
 - **Fonte 8 × 8** permite desenhar cada letra com o botão esquerdo e apagar pixels com o direito. **Paleta** permite ajustar 64 cores da tabela associada à tela de títulos de nível. Confira o resultado no emulador.
 
-O editor ainda não cria mapas, sprites, personagens, objetivos encadeados ou condições de vitória. A prévia de texto não simula os valores que o jogo insere durante a partida. Teste as mensagens longas, itens e alterações de dificuldade antes de distribuir um mod.
+### Criar uma história com missões
+
+![Editor de missões](Testes/editor-quest.png)
+
+1. Abra [O Sino da Torre](Exemplos/O-Sino-da-Torre.flmod) e use **Salvar como**. Em **Missões**, escolha uma das oito etapas. O diário segue a ordem da lista e ignora etapas desligadas.
+2. Escreva um título de até 32 caracteres e até quatro linhas de história com 32 caracteres cada. Escolha um objetivo e combine as condições desejadas. Use **Ver diário** para conferir as telas de objetivo e conclusão.
+3. Defina experiência, força e cura. Os valores podem ser combinados ou deixados em zero. Cada etapa concede seu prêmio uma vez por partida. A força tem limite de 99. As regras de **Eventos** continuam independentes e podem conceder bônus em cada combate.
+4. Em **Prólogo**, apresente a história e avise que Start abre o diário. Edite **Epílogo do diário** para escolher o texto exibido ao reabrir a pausa depois da última missão. A partida continua até o final normal do jogo.
+5. Exporte, inicie uma partida nova e aperte **Start na masmorra**. O jogo mostra a missão ativa ou confirma a conclusão de uma etapa por vez. Pressione Start novamente para voltar ao jogo. O progresso fica na memória da partida e acompanha o save state. Use o mesmo mod ao carregar um estado.
+
+| Objetivo | Quando a condição é conferida |
+|---|---|
+| Derrotar monstros | Cada vitória conta se o inimigo, andar, nível e equipamento coincidirem. Selecione qualquer monstro ou um tipo específico e de 1 a 9 vitórias. Abra o diário para receber o prêmio. |
+| Chegar ao andar | Ao abrir o diário no andar escolhido ou acima dele. |
+| Atingir nível | Ao abrir o diário no nível escolhido ou acima dele. |
+| Equipar item | O personagem precisa estar usando o equipamento ao abrir o diário. |
+| Possuir item | Basta ter o equipamento no inventário, equipado ou guardado. |
+
+Os requisitos de andar e nível são mínimos. Nas outras modalidades, especificar um equipamento exige que ele esteja equipado. A seleção cobre os 46 equipamentos das quatro primeiras categorias. Os valores iniciais de andar e nível são 1. Confirme se o monstro ou item exigido pode aparecer na aventura antes de compartilhar o mod.
+
+![Diário](Testes/mapq.png) ![Recompensa](Testes/qprize.png) ![Epílogo](Testes/qending.png)
+
+**O Sino da Torre** tem quatro etapas. Derrote ASA, alcance o nível 2, equipe GELO e chegue ao segundo andar. O exemplo usa ordem fixa de mapas e um atalho no primeiro andar. O diário foi testado no Genesis Plus GX com partidas, estados salvos e simulação de condições do inventário e do segundo andar. Falta testar a campanha completa.
+
+### Desenhar corredores
+
+![Editor de corredores](Testes/editor-maps.png)
+
+Em **Mapas**, escolha **Ordem dos mapas**. Com 0, o jogo sorteia os modelos como na versão original. Com 1, cada número corresponde ao andar. A ordem fixa facilita a criação de uma história ligada a um andar específico.
+
+Escolha um dos 30 modelos. O botão esquerdo abre passagens e o direito apaga. As salas verdes e as bordas ficam bloqueadas. O editor impede aplicar um mapa que deixe trechos isolados. A validação verifica a conexão horizontal e vertical entre casas. Faça um teste no jogo para conferir escadas, itens e inimigos, cujas posições continuam sob controle do jogo.
+
+Projetos da versão 0.1 continuam disponíveis. Sem missões ativas, a pausa original em português é preservada. Esta versão mantém a sala final, os sprites, as condições de vitória e a geração de salas do jogo. As etapas seguem uma sequência linear.
 
 ### Torre de Gelo
 
