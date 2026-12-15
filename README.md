@@ -7,13 +7,28 @@ Prévia da tradução de [davidcarloss70-oss](https://github.com/davidcarloss70-
 ![Crédito](Testes/fc.png) ![Título](Testes/titulo.png)
 ![Masmorra](Testes/lab.png) ![Inventário](Testes/poder.png)
 
-## Editor de mods para Windows • versão 0.2
+## Editor de mods para Windows • versão 0.3
 
 [Baixar FatalLabyrinthEditor.exe](https://github.com/davidcarloss70-oss/Fatal-Labyrinth-PTBR/raw/refs/heads/main/FatalLabyrinthEditor.exe) · [Exemplo com missões](Exemplos/O-Sino-da-Torre.flmod) · [Torre de Gelo](Exemplos/Torre-de-Gelo.flmod)
 
 Abra o executável na pasta do projeto. Se precisar, selecione sua ROM limpa de 128 KiB (USA, Europe, CRC32 `5F0BD984`). A tradução já acompanha o editor. Para experimentar, use **Abrir** e escolha `Exemplos/O-Sino-da-Torre.flmod`. Escolha **Salvar como** para manter o exemplo intacto.
 
-![Editor com uma regra de recompensa](Testes/editor.png)
+### Como identificar cada versão
+
+O patch principal mantém a tradução comum, com 50 de vida inicial e a pausa simples. Para jogar um exemplo, aplique **apenas um** dos patches abaixo à ROM original em inglês. Também é possível abrir o projeto correspondente no editor e exportar sua própria versão.
+
+| Aventura | Tela de título | Conversa na vila | Start na masmorra |
+|---|---|---|---|
+| [O Sino da Torre](Patches/Mods/O-Sino-da-Torre.ips) | ![O Sino da Torre](Testes/sinotitulo.png) | ![O sino da escola](Testes/sinovila.png) | Diário de quatro missões |
+| [A Torre de Gelo](Patches/Mods/Torre-de-Gelo.ips) | ![A Torre de Gelo](Testes/gelotitulo.png) | ![Patinação no gelo](Testes/gelovila.png) | Pausa simples |
+
+Os exemplos têm prólogos, 19 blocos de diálogo da vila e cinco blocos de cenas finais próprios. A interface e várias mensagens de combate são compartilhadas. A verificação no emulador incluiu a abertura, o título, duas páginas de diálogo do mesmo personagem e a pausa. As cenas finais ainda precisam ser conferidas em campanha.
+
+Em **Prólogo → Nome do mod**, digite até 20 caracteres em uma linha. O nome aparece abaixo de APERTE START. Se o campo estiver vazio, um mod usa a primeira linha disponível do prólogo ou MOD. Uma exportação sem mudanças preserva a tradução comum. O editor avisa antes de gerar essa versão. O botão **Conferir ROM** compara um arquivo com o projeto aberto. Se você já tinha um projeto salvo, abra-o e exporte novamente para incorporar o título.
+
+Para conferir uma versão nova, abra diretamente o arquivo .bin e inicie o jogo desde a abertura, sem carregar um estado antigo.
+
+![Nome do mod e prévia](Testes/editor-title.png)
 
 1. Escolha uma seção à esquerda. O campo de busca filtra a seção. Um ponto marca entradas alteradas.
 2. Digite o texto em português ou ajuste os valores. A prévia usa a fonte do jogo. O editor converte o texto em maiúsculas. Preserve as quebras internas e observe o espaço compartilhado no bloco. Aplique as alterações ou mude de entrada para confirmá-las.
@@ -51,7 +66,7 @@ Abra o executável na pasta do projeto. Se precisar, selecione sua ROM limpa de 
 
 Os requisitos de andar e nível são mínimos. Nas outras modalidades, especificar um equipamento exige que ele esteja equipado. A seleção cobre os 46 equipamentos das quatro primeiras categorias. Os valores iniciais de andar e nível são 1. Confirme se o monstro ou item exigido pode aparecer na aventura antes de compartilhar o mod.
 
-![Diário](Testes/mapq.png) ![Recompensa](Testes/qprize.png) ![Epílogo](Testes/qending.png)
+![Diário](Testes/sinopausa.png) ![Recompensa](Testes/qprize.png) ![Epílogo](Testes/qending.png)
 
 **O Sino da Torre** tem quatro etapas. Derrote ASA, alcance o nível 2, equipe GELO e chegue ao segundo andar. O exemplo usa ordem fixa de mapas e um atalho no primeiro andar. O diário foi testado no Genesis Plus GX com partidas, estados salvos e simulação de condições do inventário e do segundo andar. Falta testar a campanha completa.
 
@@ -67,10 +82,10 @@ Projetos da versão 0.1 continuam disponíveis. Sem missões ativas, a pausa ori
 
 ### Torre de Gelo
 
-![Prólogo](Testes/mod_intro.png) ![Herói](Testes/mod_inicio.png)
+![Prólogo](Testes/gelointro.png) ![Herói](Testes/gelojogo.png)
 ![Equipamento](Testes/mod_item.png) ![Subida de nível](Testes/mod_vitoria.png)
 
-O exemplo inicia com 125 de vida, força 15 e o equipamento GELO. No primeiro andar, vencer ASA concede 4 pontos de experiência mais 12 de bônus e cura o herói. No Genesis Plus GX, a primeira vitória levou o personagem ao segundo nível com 16 pontos acumulados. A campanha completa e todas as combinações de edição ainda não foram testadas.
+O exemplo inicia com 125 de vida, força 15 e o equipamento GELO. No primeiro andar, vencer ASA FRIA concede 4 pontos de experiência mais 12 de bônus e cura o herói. No Genesis Plus GX, a primeira vitória levou o personagem ao segundo nível com 16 pontos acumulados. A campanha completa e todas as combinações de edição ainda não foram testadas.
 
 ### Executar pelo código-fonte
 

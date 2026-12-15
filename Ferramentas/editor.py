@@ -57,7 +57,7 @@ class Editor:
         head.pack(fill="x")
         label(head,"FATAL LABYRINTH",bg=INK,fg=GOLD,size=15,weight="bold").pack(side="left")
         label(head,"   /   Editor de mods",bg=INK,fg="white",size=11).pack(side="left")
-        for txt,fn in [("Exportar ROM + IPS",self.export),("Salvar como",lambda:self.save(True)),
+        for txt,fn in [("Exportar ROM + IPS",self.export),("Conferir ROM",self.inspect_rom),("Salvar como",lambda:self.save(True)),
                        ("Salvar",self.save),("Abrir",self.open),("Novo",self.new)]:
             ttk.Button(head,text=txt,command=fn,style="Go.TButton" if txt.startswith("Exportar") else "TButton").pack(side="right",padx=3)
         self.status = label(root,"",bg="#dce7e5",anchor="w",padx=18,pady=6)
@@ -189,6 +189,8 @@ class Editor:
         self.text = self.canvas = None
         key = self.keys[0]
         v = self.m.get(key)
+        if key=="modtitle":
+            self.hint.config(text="Nome sob APERTE START, em uma linha de até 20 caracteres. Se ficar vazio, o mod usa a primeira linha do prólogo ou MOD.")
         if key.startswith("map"):
             self.maze(key,v)
         elif g==9:
@@ -212,7 +214,7 @@ class Editor:
                 self.trailing = v.endswith("\n") and g!=0
                 if self.trailing:
                     v = v[:-1]
-                height = 8 if g==0 else min(6,1+v.count("\n"))
+                height = 8 if g==0 and key!="modtitle" else min(6,1+v.count("\n"))
                 self.text = tk.Text(self.body,font=("Consolas",12),width=30,height=height,
                                     wrap="none",undo=True,relief="flat",padx=8,pady=6)
                 sy = ttk.Scrollbar(self.body,command=self.text.yview)
@@ -516,7 +518,7 @@ class Editor:
 
     def open(self):
         if self.confirm():
-            name = filedialog.askopenfilename(initialdir=FOLDER,filetypes=[("Projeto","*.flmod")])
+            name = filedialog.askopenfilename(initialdir=FOLDER if any(FOLDER.glob("*.flmod")) or not (HOME/"Exemplos").is_dir() else HOME/"Exemplos",filetypes=[("Projeto","*.flmod")])
             if name:
                 try:
                     self.m.load(Path(name))
@@ -546,8 +548,25 @@ class Editor:
             messagebox.showerror("Erro ao salvar",str(err))
             return False
 
+    def inspect_rom(self):
+        if not self.apply():
+            return
+        name=filedialog.askopenfilename(initialdir=FOLDER,title="Conferir arquivo com o projeto aberto",
+                                        filetypes=[("Mega Drive","*.bin *.md *.gen")])
+        if name:
+            try:
+                path=Path(name)
+                if path.stat().st_size>262144:
+                    raise ValueError("Selecione uma ROM de 128 ou 256 KiB.")
+                messagebox.showinfo("Verificação",str(path)+"\n\n"+self.m.identify(path.read_bytes()))
+            except (ValueError,OSError) as err:
+                messagebox.showerror("Erro de leitura",str(err))
+
     def export(self):
         if not self.apply():
+            return
+        if self.m.build()==self.m.base and not messagebox.askyesno(
+                "Projeto sem mod","Este projeto gera só a tradução PT-BR. Para jogar o exemplo com missões, abra Exemplos/O-Sino-da-Torre.flmod.\n\nExportar somente a tradução?"):
             return
         name = filedialog.asksaveasfilename(initialdir=FOLDER,initialfile=(self.file.stem if self.file else "Aventura")+".bin",
                                             defaultextension=".bin",filetypes=[("ROM do Mega Drive","*.bin")])
@@ -562,10 +581,8 @@ class Editor:
                 raise ValueError("Escolha outro nome para o arquivo .bin.")
             if patch.exists() and not messagebox.askyesno("Substituir patch?",str(patch)):
                 return
-            out,ips = self.m.export()
-            path.write_bytes(out)
-            patch.write_bytes(ips)
-            messagebox.showinfo("Mod exportado",f"{path.name}\n{patch.name}\n\nPasta de destino\n{path.parent}\n\nAplique o IPS à ROM original em inglês.")
+            info=self.m.write_export(path)
+            messagebox.showinfo("Exportação conferida",f"Abra este arquivo no emulador\n{path}\n\n{info}\n\nO IPS separado serve para a ROM original em inglês.")
         except (ValueError,OSError) as err:
             messagebox.showerror("Erro na exportação",str(err))
 

@@ -33,7 +33,7 @@ class TestMod(unittest.TestCase):
         self.assertEqual(out[0xd4af:0xd4b5],b"\0RUBRO")
         self.assertEqual(out[0xd491],0)
         self.assertEqual(out[0xd55f],0)
-        self.assertEqual(len(self.m.entries),452)
+        self.assertEqual(len(self.m.entries),453)
 
     def test_projeto(self):
         self.m.load(root/"Exemplos/Torre-de-Gelo.flmod")
@@ -118,6 +118,54 @@ class TestMod(unittest.TestCase):
             with self.assertRaises(ValueError):
                 m.update({"map0":delta})
         self.assertEqual(m.build(),m.base)
+
+    def test_exportacao_da_interface(self):
+        import editor
+        from unittest.mock import patch
+        rootwin=editor.tk.Tk()
+        rootwin.withdraw()
+        self.addCleanup(rootwin.destroy)
+        app=editor.Editor(rootwin,self.m)
+        with patch.object(editor.messagebox,"askyesno",return_value=False) as warning:
+            app.export()
+            warning.assert_called_once()
+        source=root/"Exemplos/O-Sino-da-Torre.flmod"
+        with patch.object(editor.filedialog,"askopenfilename",return_value=str(source)):
+            app.open()
+        with tempfile.TemporaryDirectory() as tmp:
+            path=Path(tmp)/"Jogar.bin"
+            with patch.object(editor,"original",mods.c.source,create=True), \
+                 patch.object(editor.filedialog,"asksaveasfilename",return_value=str(path)), \
+                 patch.object(editor.messagebox,"showinfo") as info:
+                app.export()
+                info.assert_called_once()
+            out=path.read_bytes()
+            self.assertIn(b"O SINO DA TORRE",out[0x150:0x180])
+            self.assertEqual(out,apply_ips(self.m.rom,path.with_suffix(".ips").read_bytes()))
+            self.assertIn("exatamente",self.m.identify(out))
+            self.assertIn("sem mod",self.m.identify(self.m.base))
+            self.assertIn("Checksum incorreto",self.m.identify(out[:-1]+b"\0"))
+            self.m.load(root/"Exemplos/Torre-de-Gelo.flmod")
+            self.assertIn("difere",self.m.identify(out))
+            self.assertIn("Sem diário",self.m.identify(self.m.build()))
+
+    def test_titulo_e_dialogos(self):
+        m=self.m
+        m.update({"modtitle":"A MISSÃO DO DRAGÃO 2"})
+        out=m.build()
+        self.assertEqual(out[0x27840],19)
+        self.assertEqual(out[0x27841:0x27855],mods.encode(m.get("modtitle")))
+        for bad in ["A"*21,"X\nY","   "]:
+            with self.assertRaises(ValueError):
+                m.update({"modtitle":bad})
+        scenes=[k+".0" for k in mods.BASE if 0x2000<int(k,16)<0x6000]
+        self.assertEqual(len(scenes),24)
+        m.load(root/"Exemplos/Torre-de-Gelo.flmod")
+        frost={k:m.get(k) for k in scenes}
+        m.load(root/"Exemplos/O-Sino-da-Torre.flmod")
+        for k in scenes:
+            self.assertEqual(len({m.defaults[k],m.get(k),frost[k]}),3)
+
     def test_interface(self):
         import editor
         from unittest.mock import patch

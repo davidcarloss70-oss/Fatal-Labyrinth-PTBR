@@ -2,6 +2,8 @@
 import json
 import struct
 import sys
+import hashlib
+import unicodedata
 from pathlib import Path
 import compilar as c
 import missoes
@@ -24,6 +26,24 @@ def letter(ch):
 
 def encode(s):
     return s.translate(str.maketrans(c.SLOTS)).encode("ascii")
+
+
+def title_screen(out,name):
+    # O jogo já monta APERTE START e o crédito com a fonte de sprites.
+    # Usa a mesma rotina em outra linha, com até 20 sprites por varredura.
+    addr=0x27800
+    old=bytes.fromhex("323c 0140 343c 0158")
+    raw=encode(name)
+    if not 1<=len(raw)<=20:
+        raise ValueError("O título do mod deve ter de 1 a 20 caracteres.")
+    x=128+104-4*len(raw)
+    code=bytes.fromhex(f"323c 0130 343c {x:04x} 43f9 00027840 4eb9 00000fc8")+old+bytes.fromhex("4e75")
+    if out[0xfa4:0xfac]!=old or out[addr:addr+96]!=b"\xff"*96:
+        raise ValueError("Tela de título incompatível.")
+    out[addr:addr+len(code)]=code
+    out[addr+64]=len(raw)-1
+    out[addr+65:addr+65+len(raw)]=raw
+    out[0xfa4:0xfac]=bytes.fromhex("4eb9 00027800 4e71")
 
 
 def word(d, a):
@@ -100,6 +120,8 @@ class Mod:
             return key
         def entry(group, name, *keys):
             self.entries.append((group, name, keys))
+        self.defaults["modtitle"] = ""
+        entry(0,"Nome do mod","modtitle")
         for i in range(4):
             key = f"page{i}"
             self.defaults[key] = ""
@@ -213,6 +235,10 @@ class Mod:
                     raise ValueError(f"Caractere indisponível na fonte: {min(bad)!r}")
                 if max(map(len,v.split("\n")))>self.width(key):
                     raise ValueError(f"Use até {self.width(key)} caracteres por linha.")
+                if key=="modtitle":
+                    if "\n" in v or (v and not v.strip()):
+                        raise ValueError("Digite o título em uma linha ou deixe o campo vazio.")
+                    continue
                 if key.startswith("page"):
                     if v.count("\n")>=8:
                         raise ValueError("Cada cena aceita até 8 linhas.")
@@ -298,7 +324,46 @@ class Mod:
         rewards(out,self.get,self.rom)
         missoes.install(out,self.get)
         struct.pack_into(">H",out,398,c.checksum(out))
+        if out!=self.base or self.get("modtitle"):
+            caption=next((line.strip() for s in pages for line in s.splitlines() if line.strip()),"MOD")
+            caption=self.get("modtitle").strip() or caption[:20].strip()
+            title_screen(out,caption)
+            struct.pack_into(">H",out,398,c.checksum(out))
+            ascii_name=unicodedata.normalize("NFKD",caption).encode("ascii","ignore")[:24]
+            code=hashlib.sha256(out).hexdigest()[:6].upper().encode("ascii")
+            name=(b"FATAL LABYRINTH - "+ascii_name[:23]+b" "+code).ljust(48)
+            out[0x120:0x180]=name*2
         return bytes(out)
+
+    def identify(self, data):
+        if data == self.rom:
+            return "ROM original em inglês."
+        if data == self.base:
+            return "Tradução PT-BR sem mod. Vida inicial 50. Start mostra PAUSA."
+        if len(data)!=len(self.base) or data[256:272]!=self.base[256:272]:
+            return "Arquivo incompatível ou com tamanho incorreto."
+        if word(data,398)!=c.checksum(data):
+            return "Checksum incorreto. Exporte novamente o mod."
+        expected=self.build()
+        if data==expected:
+            match="Corresponde exatamente ao projeto aberto."
+        elif data[:0x120]+data[0x180:]==expected[:0x120]+expected[0x180:]:
+            match="Mesmo jogo do projeto aberto. Só o título interno mudou."
+        else:
+            match="O conteúdo difere do projeto aberto."
+        name=data[0x150:0x180].decode("ascii","replace").strip()
+        diary=data[0x3da4:0x3daa]==bytes.fromhex("4eb9 0002a000")
+        return "\n".join([match,name,"Vida inicial "+data[0x4a8e:0x4a90].hex().lstrip("0"),
+                          "Start na masmorra abre o diário." if diary else "Sem diário de missões."])
+
+    def write_export(self, path):
+        patch=path.with_suffix(".ips")
+        out,ips=self.export()
+        path.write_bytes(out)
+        patch.write_bytes(ips)
+        if path.read_bytes()!=out or patch.read_bytes()!=ips:
+            raise OSError("Os arquivos gravados diferem do mod gerado.")
+        return self.identify(out)
 
     def export(self):
         out = self.build()
