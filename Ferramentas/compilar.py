@@ -9,13 +9,33 @@ target=root/'ROM/Fatal-Labyrinth-PTBR.bin'
 patch=root/'Patches/Fatal-Labyrinth-PTBR.ips'
 catalog=root/'Textos/pt-BR.json'
 
+SLOTS = dict(zip('ÁÀÂÃÇÉÊÍÓÔÕÚ', '"#$%()*+;<=>', strict=True))
+
+
+def fonte(out):
+    # Uma linha de oito bits por fileira na fonte original de 8 x 8.
+    import unicodedata
+    for ch,slot in SLOTS.items():
+        letra = unicodedata.normalize('NFD',ch)[0]
+        a = 0x198e0 + (ord(letra)-32)*8
+        glyph = out[a:a+8]
+        if ch == 'Ç':
+            glyph = glyph[1:]+b'\x30'
+        else:
+            sinal = '3448' if ch in 'ÃÕ' else '3048' if ch in 'ÂÊÔ' else '2010' if ch=='À' else '1020'
+            glyph = bytes.fromhex(sinal)+glyph[1:5]+glyph[6:]
+        a = 0x198e0 + (ord(slot)-32)*8
+        out[a:a+8]=glyph
+
+
 def build(d, texts):
     if hashlib.sha256(d).hexdigest()!='671782a5b25d7abac07e084a7efe0d02a1248f5fb894713a34b3f8b05d637695':
         raise ValueError('Use a ROM original CRC32 5F0BD984')
     out=bytearray(d+b'\xff'*len(d))
+    fonte(out)
     for key,(size,text) in texts.items():
         a=int(key,16)
-        raw=text.encode('ascii').replace(b'|',b'\0').replace(b'/',b'\xff')
+        raw=text.translate(str.maketrans(SLOTS)).encode('ascii').replace(b'|',b'\0').replace(b'/',b'\xff')
         old=d[a:a+size]
         if len(raw)>size or old.strip(b'\0').count(0)!=raw.count(0):
             raise ValueError(key)

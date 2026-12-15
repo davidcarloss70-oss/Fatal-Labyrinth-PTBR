@@ -13,7 +13,7 @@ Aplique o IPS à sua cópia limpa de Fatal Labyrinth (USA, Europe) de 128 KiB, C
 
 ## Cobertura
 
-O catálogo inclui diálogos da vila, nomes de itens e monstros, mensagens da masmorra, títulos de nível e cenas finais. A fonte do jogo usa maiúsculas sem acentos. Há abreviações, siglas e elementos gráficos originais. Os nomes da equipe original foram preservados. A revisão inclui as funções de produção e a despedida nos créditos finais.
+O catálogo inclui diálogos da vila, nomes de itens e monstros, mensagens da masmorra, títulos de nível e cenas finais. A fonte de 8 × 8 pixels recebeu Á, À, Â, Ã, Ç, É, Ê, Í, Ó, Ô, Õ e Ú. As letras acentuadas ocupam posições de pontuação reservadas pelo compilador. Há abreviações, siglas e elementos gráficos originais. Os nomes da equipe original foram preservados. A revisão inclui as funções de produção e a despedida nos créditos finais.
 
 O teste no Genesis Plus GX cobriu a tela de crédito, o título, a entrada na masmorra a consulta ao item equipado, duas páginas de diálogo na vila e o combate com um morcego. Falta validar todos os diálogos, combinações de itens, andares e finais numa partida completa. Relate cortes ou termos incorretos com uma captura e o andar em que ocorreram.
 
