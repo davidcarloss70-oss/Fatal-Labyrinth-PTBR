@@ -33,7 +33,7 @@ class TestMod(unittest.TestCase):
         self.assertEqual(out[0xd4af:0xd4b5],b"\0RUBRO")
         self.assertEqual(out[0xd491],0)
         self.assertEqual(out[0xd55f],0)
-        self.assertEqual(len(self.m.entries),453)
+        self.assertEqual(len(self.m.entries),515)
 
     def test_projeto(self):
         self.m.load(root/"Exemplos/Torre-de-Gelo.flmod")
@@ -165,6 +165,57 @@ class TestMod(unittest.TestCase):
         m.load(root/"Exemplos/O-Sino-da-Torre.flmod")
         for k in scenes:
             self.assertEqual(len({m.defaults[k],m.get(k),frost[k]}),3)
+
+    def test_expansao(self):
+        m=self.m
+        m.load(root/"Exemplos/As-Duas-Chaves.flmod")
+        out,ips=m.export()
+        self.assertEqual(len(out),524288)
+        self.assertEqual(out,apply_ips(m.rom,ips))
+        self.assertEqual(mods.word(out,398),mods.c.checksum(out))
+        self.assertEqual(int.from_bytes(out[420:424],"big"),len(out)-1)
+        self.assertIn("abre o diário",m.identify(out))
+        self.assertIn(mods.encode("A FONTE RENASCEU."),out[0x52080:0x52100])
+        self.assertIn(mods.encode("O PORTÃO SE ABRIU."),out[0x52100:0x52180])
+        with tempfile.TemporaryDirectory() as tmp:
+            p=Path(tmp)/"novo.flmod"
+            m.save(p)
+            m.load(p)
+            self.assertEqual(m.build(),out)
+
+    def test_sprites(self):
+        import sprites
+        for pixels in self.m.tiles.values():
+            self.assertEqual(pixels,sprites.decode(sprites.encode(pixels),0))
+        for v in [{"0":"a"*63},{"999":"b"*64},{"1":"x"*64}]:
+            with self.assertRaises(ValueError):
+                self.m.update({"sprite0":v})
+
+    def test_salas(self):
+        m=self.m
+        m.update({"fixed":1})
+        valid={"rooms":[[5,4,3,3]],"monsters":[[165,1]],"items":[[167,10]]}
+        m.update({"floorplan0":valid})
+        for change in [dict(rooms=[[0,0,2,2]]),dict(items=[[165,1]]),dict(monsters=[[165,33]]),
+                       dict(rooms=[[1,2,2,2]]),dict(items=[[167,92]])]:
+            with self.assertRaises(ValueError):
+                m.update({"floorplan0":dict(valid,**change)})
+        with self.assertRaises(ValueError):
+            m.update({"fixed":0})
+        self.assertEqual(m.get("floorplan0"),valid)
+
+    def test_escolhas(self):
+        import rotas
+        m=self.m
+        m.load(root/"Exemplos/As-Duas-Chaves.flmod")
+        self.assertEqual(rotas.destination(m.get,3),32)
+        self.assertEqual(rotas.destination(m.get,-2),162)
+        for change in [dict(a=1),dict(a=2,b=2),dict(a=2,b=3)]:
+            with self.assertRaises(ValueError):
+                m.update({"branch0":dict(rotas.DEFAULT,**change)})
+        m.update({"final2":""})
+        with self.assertRaises(ValueError):
+            m.build()
 
     def test_interface(self):
         import editor

@@ -8,13 +8,14 @@ from pathlib import Path
 import compilar as c
 import missoes
 import mapas
+import sprites, andares, rotas
 
 CATALOG = Path(sys._MEIPASS)/"Textos/pt-BR.json" if getattr(sys,"frozen",False) else c.catalog
 BASE = json.loads(CATALOG.read_text(encoding="utf8"))
 CHARS = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789 !?,.-:" + "".join(c.SLOTS)
 LEVELS = [k for k in BASE if 0xfbd3 <= int(k,16) <= 0xfc5c]
 GROUPS = ["Prólogo", "Vila e final", "Itens", "Monstros", "Herói e níveis",
-          "Eventos", "Menus e créditos", "Fonte 8 × 8", "Paleta", "Missões", "Mapas"]
+          "Eventos", "Menus e créditos", "Fonte 8 × 8", "Paleta", "Missões", "Mapas", "Salas e objetos", "Sprites", "Rotas e finais"]
 LABELS = {"d187":"Categoria", "d492":"Ação", "d4b0":"Cor", "d506":"Tipo",
           "d513":"Tipo", "d525":"Objeto", "db83":"Inventário", "dbe9":"Pontos"}
 FORMAT = "FatalLabyrinthMod/1"
@@ -189,6 +190,21 @@ class Mod:
             self.defaults[key] = ""
             entry(10,f"Mapa {i+1:02}",key)
 
+        for i in range(30):
+            key=f"floorplan{i}"
+            self.defaults[key]={k:[] for k in andares.EMPTY}
+            entry(11,f"Andar {i+1:02}",key)
+        self.tiles={p:sprites.decode(rom,p) for p in sprites.banks(rom)}
+        for i,name in enumerate(sprites.labels(self)):
+            self.defaults[f"sprite{i}"]={}
+            entry(12,name,f"sprite{i}")
+        for i in range(8):
+            self.defaults[f"branch{i}"]=rotas.DEFAULT.copy()
+            entry(13,f"Após etapa {i+1}",f"branch{i}")
+        for i in range(1,5):
+            self.defaults[f"final{i}"]=""
+            entry(13,f"Final {i}",f"final{i}")
+
     def get(self,key):
         return self.values.get(key,self.defaults[key])
 
@@ -214,7 +230,16 @@ class Mod:
         for key,v in self.values.items():
             if key not in self.defaults or type(v)!=type(self.defaults[key]):
                 raise ValueError("Campo de projeto inválido.")
-            if key.startswith("map"):
+            if key.startswith("floorplan"):
+                andares.check(self,int(key[9:]),v)
+            elif key.startswith("sprite"):
+                sprites.restore(list(self.tiles.values())[int(key[6:])],v)
+            elif key.startswith("branch"):
+                rotas.validate(v,int(key[6:]),CHARS)
+            elif key.startswith("final"):
+                if len(v.split("\n"))>4 or max(map(len,v.split("\n")))>20 or set(v)-set(CHARS+"\n"):
+                    raise ValueError("Use até quatro linhas de 20 letras do jogo.")
+            elif key.startswith("map"):
                 n = int(key[3:])
                 mapas.validate(self.rawmaps,n,mapas.rooms(self.rom,n),v)
             elif key.startswith("quest"):
@@ -320,6 +345,11 @@ class Mod:
             start = int.from_bytes(self.rom[4:8],"big")+0x84
             out[start:start+6] = self.rom[start:start+6]
             c.credito.aplicar(out,0x20000,lambda *args:intro(*args,out,pages))
+        if any(k.startswith(("floorplan","sprite","branch","final")) for k in self.values):
+            out.extend(b"\xff"*0x40000)
+            struct.pack_into(">I",out,0x1a4,len(out)-1)
+            andares.install(out,self.get)
+            sprites.install(out,self)
         mapas.install(out,self.get,self.rawmaps)
         rewards(out,self.get,self.rom)
         missoes.install(out,self.get)
@@ -340,7 +370,7 @@ class Mod:
             return "ROM original em inglês."
         if data == self.base:
             return "Tradução PT-BR sem mod. Vida inicial 50. Start mostra PAUSA."
-        if len(data)!=len(self.base) or data[256:272]!=self.base[256:272]:
+        if len(data) not in (262144,524288) or data[256:272]!=self.base[256:272]:
             return "Arquivo incompatível ou com tamanho incorreto."
         if word(data,398)!=c.checksum(data):
             return "Checksum incorreto. Exporte novamente o mod."
@@ -352,7 +382,7 @@ class Mod:
         else:
             match="O conteúdo difere do projeto aberto."
         name=data[0x150:0x180].decode("ascii","replace").strip()
-        diary=data[0x3da4:0x3daa]==bytes.fromhex("4eb9 0002a000")
+        diary=data[0x3da4:0x3daa] in (bytes.fromhex("4eb9 0002a000"),bytes.fromhex("4eb9 0004e000"))
         return "\n".join([match,name,"Vida inicial "+data[0x4a8e:0x4a90].hex().lstrip("0"),
                           "Start na masmorra abre o diário." if diary else "Sem diário de missões."])
 

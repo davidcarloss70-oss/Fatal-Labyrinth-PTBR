@@ -7,11 +7,49 @@ Prévia da tradução de [davidcarloss70-oss](https://github.com/davidcarloss70-
 ![Crédito](Testes/fc.png) ![Título](Testes/titulo.png)
 ![Masmorra](Testes/lab.png) ![Inventário](Testes/poder.png)
 
-## Editor de mods para Windows • versão 0.3
+## Editor de mods para Windows • versão 0.4
 
 [Baixar FatalLabyrinthEditor.exe](https://github.com/davidcarloss70-oss/Fatal-Labyrinth-PTBR/raw/refs/heads/main/FatalLabyrinthEditor.exe) · [Exemplo com missões](Exemplos/O-Sino-da-Torre.flmod) · [Torre de Gelo](Exemplos/Torre-de-Gelo.flmod)
 
 Abra o executável na pasta do projeto. Se precisar, selecione sua ROM limpa de 128 KiB (USA, Europe, CRC32 `5F0BD984`). A tradução já acompanha o editor. Para experimentar, use **Abrir** e escolha `Exemplos/O-Sino-da-Torre.flmod`. Escolha **Salvar como** para manter o exemplo intacto.
+
+### As Duas Chaves
+
+[Projeto editável](Exemplos/As-Duas-Chaves.flmod) · [Patch IPS](Patches/Mods/As-Duas-Chaves.ips)
+
+![Abertura](Testes/chaves_titulo.png) ![Herói](Testes/chaves_heroi.png) ![Diário](Testes/chaves_missao.png)
+
+Abra o projeto no editor e use **Salvar como** para criar sua própria aventura. Aplique o IPS diretamente à ROM original ou jogue o arquivo .bin exportado. Este exemplo usa 512 KiB, começa com 120 de vida e tem o herói de armadura azul. A tradução comum e os dois exemplos anteriores continuam com 256 KiB.
+
+Na masmorra, abra o diário com **Start** e feche com **Start**. Ao reabrir, pressione **Esquerda + Start** para salvar a fonte ou **Direita + Start** para abrir o portão. No primeiro caminho, alcance o nível 2. No segundo, chegue ao segundo andar. Abra o diário para concluir a missão e torne a abri-lo para ler o desfecho.
+
+![Escolha à esquerda](Testes/chaves_esq.png) ![Escolha à direita](Testes/chaves_dir.png)
+
+### Salas e objetos
+
+![Grade de salas](Testes/editor4-11.png)
+
+Em **Mapas → Ordem dos mapas**, use 1 para fixar a sequência antes de posicionar itens e monstros. Em **Salas e objetos**, escolha o andar, selecione **Sala** e arraste um retângulo de pelo menos 2 × 2. Cada um dos 30 modelos aceita até oito salas extras conectadas ao mapa, com no máximo 890 casas de sala no total. O editor protege as salas originais, as bordas e as passagens especiais.
+
+Selecione **Monstro** ou **Item** e clique em uma casa livre da sala. Os andares 1 a 29 permitem até cinco posições iniciais de cada tipo. Os monstros disponíveis dependem dos gráficos que o jogo carrega naquele andar. Eles podem sair da posição inicial durante o jogo. As posições manuais substituem parte da geração aleatória. O botão direito apaga um objeto ou uma sala extra. **Voltar** desfaz a última ação na grade antes de aplicar.
+
+### Sprites
+
+![Editor de blocos](Testes/editor4-12.png)
+
+Escolha um dos 20 conjuntos gráficos e clique em um bloco de 8 × 8 pixels. Use o botão esquerdo para pintar, o direito para apagar e o central para copiar o índice de cor de um pixel. **Repor bloco** restaura somente o bloco selecionado. As cores mostradas são referências. A paleta da cena determina a cor real. Algumas criaturas compartilham o mesmo conjunto, e uma alteração pode afetar várias animações.
+
+### Rotas e finais
+
+![Rotas e destinos](Testes/editor4-13.png)
+
+Crie as etapas em **Missões**. Em **Rotas e finais**, escreva até quatro finais com quatro linhas de até 20 caracteres cada. Selecione a etapa de origem, indique um destino para seguir diretamente ou defina dois destinos diferentes com nomes de até 22 caracteres para oferecer uma escolha. Cada destino pode ser uma etapa posterior ativa ou um dos finais preenchidos. A sequência original é usada quando não há rota personalizada.
+
+O final selecionado aparece no diário e substitui o texto de despedida no encerramento da campanha. O jogador ainda precisa vencer a campanha normalmente para chegar aos créditos. Inicie um jogo novo após mudar a estrutura das missões.
+
+![Final da fonte](Testes/chaves_final1.png) ![Final do portão](Testes/chaves_final2.png)
+
+A verificação no Genesis Plus GX confirmou a nova sala, dois itens, dois monstros, a alteração do herói e os dois caminhos com comandos do controle. Para verificar os dois finais do diário, foram simulados o nível 2 e a chegada ao segundo andar. A despedida após o chefe e os demais andares ainda precisam de validação em uma campanha completa.
 
 ### Como identificar cada versão
 
@@ -78,7 +116,7 @@ Em **Mapas**, escolha **Ordem dos mapas**. Com 0, o jogo sorteia os modelos como
 
 Escolha um dos 30 modelos. O botão esquerdo abre passagens e o direito apaga. As salas verdes e as bordas ficam bloqueadas. O editor impede aplicar um mapa que deixe trechos isolados. A validação verifica a conexão horizontal e vertical entre casas. Faça um teste no jogo para conferir escadas, itens e inimigos, cujas posições continuam sob controle do jogo.
 
-Projetos da versão 0.1 continuam disponíveis. Sem missões ativas, a pausa original em português é preservada. Esta versão mantém a sala final, os sprites, as condições de vitória e a geração de salas do jogo. As etapas seguem uma sequência linear.
+Projetos da versão 0.1 continuam disponíveis. Sem missões ativas, a pausa original em português é preservada. A área do confronto final permanece protegida. É possível criar ramificações em Rotas e finais.
 
 ### Torre de Gelo
 

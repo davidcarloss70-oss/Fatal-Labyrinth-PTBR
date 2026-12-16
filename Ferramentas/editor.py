@@ -5,6 +5,7 @@ from tkinter import ttk, messagebox, filedialog
 from pathlib import Path
 import mods
 import missoes
+from paineis import Panels
 import mapas
 
 HOME = Path(sys.executable).parent if getattr(sys,"frozen",False) else mods.c.root
@@ -24,7 +25,10 @@ HELP = [
     "Clique ou arraste para desenhar. Clique com o botão direito para apagar. A letra muda no jogo inteiro.",
     "Paleta da tela de títulos de nível. Cada canal do Mega Drive aceita valores de 0 a 7.",
     "Título de até 32 letras. Escolha o objetivo para ativar a etapa. O jogador abre o diário com Start.",
-    "Esquerdo abre caminho. Direito apaga. Salas e bordas são fixas. Em ordem fixa, o mapa 01 corresponde ao andar 01."
+    "Esquerdo abre caminho. Direito apaga. Salas e bordas são fixas. Em ordem fixa, o mapa 01 corresponde ao andar 01.",
+    "Arraste para criar salas. Use ordem fixa para itens e monstros. O botão direito remove objetos e salas extras.",
+    "Selecione um bloco. Esquerdo pinta, direito apaga. Cores de referência. Os índices reais seguem a paleta do jogo.",
+    "As rotas ligam missões a etapas posteriores ou finais. Cada final aceita quatro linhas de 20 caracteres."
 ]
 
 
@@ -33,7 +37,7 @@ def label(parent,text,**kw):
                     font=("Segoe UI",kw.pop("size",10),kw.pop("weight","normal")),**kw)
 
 
-class Editor:
+class Editor(Panels):
     def __init__(self,root,model):
         self.root,self.m = root,model
         self.file = self.active = None
@@ -68,7 +72,7 @@ class Editor:
         label(nav,"AVENTURA",fg="#a4caca",bg="#243f49",weight="bold",pady=14).pack()
         self.nav = []
         for i,name in enumerate(mods.GROUPS):
-            b = tk.Button(nav,text=f"{i+1:02}    {name}",anchor="w",relief="flat",bd=0,padx=12,pady=8,
+            b = tk.Button(nav,text=f"{i+1:02}    {name}",anchor="w",relief="flat",bd=0,padx=12,pady=5,
                           font=("Segoe UI",10),activebackground=BLUE,activeforeground="white",
                           command=lambda j=i:self.switch(j))
             b.pack(fill="x")
@@ -189,6 +193,13 @@ class Editor:
         self.text = self.canvas = None
         key = self.keys[0]
         v = self.m.get(key)
+        if key.startswith(("floorplan","sprite","branch")):
+            if g==12:
+                self.heading.config(text="Sprites   /   "+name,wraplength=470,justify="left")
+            self.panel(key,v)
+            self.loading=False
+            self.preview()
+            return
         if key=="modtitle":
             self.hint.config(text="Nome sob APERTE START, em uma linha de até 20 caracteres. Se ficar vazio, o mod usa a primeira linha do prólogo ou MOD.")
         if key.startswith("map"):
@@ -214,7 +225,7 @@ class Editor:
                 self.trailing = v.endswith("\n") and g!=0
                 if self.trailing:
                     v = v[:-1]
-                height = 8 if g==0 and key!="modtitle" else min(6,1+v.count("\n"))
+                height = 4 if key.startswith("final") else 8 if g==0 and key!="modtitle" else min(6,1+v.count("\n"))
                 self.text = tk.Text(self.body,font=("Consolas",12),width=30,height=height,
                                     wrap="none",undo=True,relief="flat",padx=8,pady=6)
                 sy = ttk.Scrollbar(self.body,command=self.text.yview)
@@ -364,6 +375,8 @@ class Editor:
 
     def read(self):
         k = self.keys[0]
+        if k.startswith(("floorplan","sprite","branch")):
+            return {k:self.read_extra()}
         if k.startswith("map"):
             return {k:"".join(f"{j:03x}" for j in sorted(self.delta))}
         if self.group==9:
@@ -389,7 +402,11 @@ class Editor:
             k = self.keys[0]
             self.pending = any(v!=self.m.get(key) for key,v in changes.items())
             info = "Alterações pendentes" if self.pending else ""
-            if k.startswith("map"):
+            if k.startswith("floorplan"):
+                info="   •   ".join(f"{name} {len(self.extra[tag])}" for name,tag in [("Salas extras","rooms"),("Monstros","monsters"),("Itens","items")])
+            elif k.startswith("sprite"):
+                info=f"{len(self.extra)} blocos alterados"
+            elif k.startswith("map"):
                 info = f"{len(self.delta)} casas alteradas   •   Caminhos conectados"
             elif self.group==9:
                 kind = changes[k]["kind"]
@@ -556,8 +573,8 @@ class Editor:
         if name:
             try:
                 path=Path(name)
-                if path.stat().st_size>262144:
-                    raise ValueError("Selecione uma ROM de 128 ou 256 KiB.")
+                if path.stat().st_size>524288:
+                    raise ValueError("Selecione uma ROM de 128, 256 ou 512 KiB.")
                 messagebox.showinfo("Verificação",str(path)+"\n\n"+self.m.identify(path.read_bytes()))
             except (ValueError,OSError) as err:
                 messagebox.showerror("Erro de leitura",str(err))
@@ -565,7 +582,12 @@ class Editor:
     def export(self):
         if not self.apply():
             return
-        if self.m.build()==self.m.base and not messagebox.askyesno(
+        try:
+            empty=self.m.build()==self.m.base
+        except ValueError as err:
+            messagebox.showerror("Confira o projeto",str(err))
+            return
+        if empty and not messagebox.askyesno(
                 "Projeto sem mod","Este projeto gera só a tradução PT-BR. Para jogar o exemplo com missões, abra Exemplos/O-Sino-da-Torre.flmod.\n\nExportar somente a tradução?"):
             return
         name = filedialog.asksaveasfilename(initialdir=FOLDER,initialfile=(self.file.stem if self.file else "Aventura")+".bin",

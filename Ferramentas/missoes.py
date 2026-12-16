@@ -119,6 +119,7 @@ def award(q,i):
 
 
 def install(out,get):
+    import rotas
     qs = active(get)
     if not qs:
         return
@@ -128,6 +129,8 @@ def install(out,get):
     if out[hook:hook+6]!=old:
         raise ValueError("Ponto de pausa incompatível.")
     pc,ptr = 0x2a000,0x2bc00
+    if len(out)>0x40000:
+        pc=0x4e000
     code = bytearray.fromhex("48e7 fffe")
     jumps = []
 
@@ -138,6 +141,8 @@ def install(out,get):
         text = "".join(line.center(32) for line in rows)
         raw = text.translate(str.maketrans(SLOTS)).encode("ascii")
         data = struct.pack(">512H",*(0x802d+x for x in raw))
+        if ptr==0x40000:
+            ptr=0x54000
         if out[ptr:ptr+1024]!=b"\xff"*1024:
             raise ValueError("Espaço insuficiente para o diário.")
         out[ptr:ptr+1024] = data
@@ -154,9 +159,12 @@ def install(out,get):
         for n in range(count):
             option([(f"0c38 {a+n:04x} 943b","66")],picture(page(get,qs,i,n)))
         match = [(f"0c38 {a+count:04x} 943b","66")]
-        option(match+([] if count else conditions(q)),award(q,i)+picture(page(get,qs,i,done=True)))
+        completed=page(get,qs,i,done=True)
+        route=rotas.choose(get,i,completed,option,picture)
+        option(match+([] if count else conditions(q)),award(q,i)+route+picture(completed))
         if not count:
             option(match,picture(page(get,qs,i)))
+    rotas.endings(out,get,option,picture)
     end = [""]*16
     end[1] = "HISTÓRIA CONCLUÍDA"
     end[3] = qs[-1]["title"]
@@ -173,7 +181,7 @@ def install(out,get):
     # Plano da pausa, 32 colunas centrais por 16 linhas. A6 = controle VDP.
     code.extend(bytes.fromhex("40e7 46fc 2700 4df9 00c00004 303c b188 721f 740f 4eb9 0000c6a8 4eb9 0000c960 46df 4cdf 7fff"))
     code.extend(old+bytes.fromhex("4e75"))
-    if len(code)>0x1c00 or out[pc:pc+len(code)]!=b"\xff"*len(code):
+    if len(code)>(0x3e00 if pc>0x40000 else 0x1c00) or out[pc:pc+len(code)]!=b"\xff"*len(code):
         raise ValueError("Área de missões ocupada.")
     out[pc:pc+len(code)] = code
     out[hook:hook+6] = bytes.fromhex(f"4eb9 {pc:08x}")
