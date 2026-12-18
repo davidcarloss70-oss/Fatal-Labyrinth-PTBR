@@ -224,7 +224,7 @@ class Mod:
             return 6
         if k in LEVELS or k.startswith("ed") or k.startswith("ec") or k in ("fff","f98e","f9a0"):
             return BASE[k][0]
-        return {"d1d1":13,"dbe9":12,"d187":7,"d492":6,"d4b0":7}.get(k,20)
+        return {"d1d1":13,"dbe9":12,"d187":8,"d492":6,"d4b0":8}.get(k,20)
 
     def validate(self):
         for key,v in self.values.items():
@@ -341,7 +341,7 @@ class Mod:
         out[0x4a86:0x4a89] = bytes([128+w,w,out[0xcc4a+3*w]])
         pages = [self.get(f"page{i}") for i in range(4) if self.get(f"page{i}").strip()]
         if pages:
-            out[0x20000:] = b"\xff"*0x20000
+            out[0x20000:0x24000] = b"\xff"*0x4000
             start = int.from_bytes(self.rom[4:8],"big")+0x84
             out[start:start+6] = self.rom[start:start+6]
             c.credito.aplicar(out,0x20000,lambda *args:intro(*args,out,pages))

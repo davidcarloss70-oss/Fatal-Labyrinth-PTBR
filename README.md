@@ -7,6 +7,14 @@ Prévia da tradução de [davidcarloss70-oss](https://github.com/davidcarloss70-
 ![Crédito](Testes/fc.png) ![Título](Testes/titulo.png)
 ![Masmorra](Testes/lab.png) ![Inventário](Testes/poder.png)
 
+## Inventário
+
+![Machado de guerra](Testes/armaPT.png) ![Cajado azul](Testes/cajadoPT.png)
+
+O menu de ações usa uma lista contínua com os 91 itens e as cinco ações. A tradução monta os nomes em português tanto na mochila quanto nas mensagens de identificação. As capturas foram feitas no Genesis Plus GX com itens inseridos na memória para teste.
+
+Aplique o IPS à ROM original. Para atualizar um mod, abra o projeto .flmod no editor atualizado e exporte de novo. Evite carregar um estado antigo com o menu já aberto.
+
 ## Editor de mods para Windows • versão 0.4
 
 [Baixar FatalLabyrinthEditor.exe](https://github.com/davidcarloss70-oss/Fatal-Labyrinth-PTBR/raw/refs/heads/main/FatalLabyrinthEditor.exe) · [Exemplo com missões](Exemplos/O-Sino-da-Torre.flmod) · [Torre de Gelo](Exemplos/Torre-de-Gelo.flmod)

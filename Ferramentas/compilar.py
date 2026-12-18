@@ -53,6 +53,8 @@ def build(d, texts):
         out[a:a+size]=raw.ljust(size,b'\0')
     struct.pack_into('>I',out,0x1a4,len(out)-1)
     credito.aplicar(out,0x20000)
+    import inventario
+    inventario.instalar(out,texts,SLOTS)
     struct.pack_into('>H',out,398,checksum(out))
     return bytes(out)
 
